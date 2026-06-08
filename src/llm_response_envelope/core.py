@@ -114,14 +114,22 @@ class ResponseEnvelope:
 
 
 def _extract_anthropic_text(content: Any) -> str:
-    """Pull text from Anthropic content list or bare string."""
+    """Pull text from an Anthropic content list or bare string.
+
+    Concatenates the ``text`` of every ``{"type": "text", ...}`` block with
+    newlines, ignoring non-text blocks such as ``tool_use``. A bare string is
+    returned unchanged. Blocks whose ``text`` field is missing or not a string
+    are skipped rather than raising, so malformed payloads degrade gracefully.
+    """
     if isinstance(content, str):
         return content
     if isinstance(content, list):
         parts: list[str] = []
         for block in content:
             if isinstance(block, dict) and block.get("type") == "text":
-                parts.append(block.get("text", ""))
+                text = block.get("text", "")
+                if isinstance(text, str):
+                    parts.append(text)
         return "\n".join(parts)
     return ""
 
